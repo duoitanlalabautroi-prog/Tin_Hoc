@@ -4,6 +4,34 @@ const $ = id => document.getElementById(id);
 const state = {view:'home',mode:'practice',items:BANK,index:0,answers:{},submitted:{},filter:'all',timer:null,remaining:90*60,attemptId:null,lastResult:null,history:[],user:null,db:null,auth:null,review:false};
 const LS_KEY='tinHoc12Study_v1', HISTORY_KEY='tinHoc12History_v1';
 const scoreTF = n => ({0:0,1:0.1,2:0.25,3:0.5,4:1}[n] || 0);
+// Xáo trộn thứ tự câu hỏi
+function shuffleArray(array) {
+    const result = [...array];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+// Tạo đề thi thử gồm 24 câu MCQ và 4 câu Đúng/Sai
+function generateMockExam() {
+    const mcqQuestions = BANK.filter(q => q.type === 'mcq');
+    const tfQuestions = BANK.filter(q => q.type === 'tf');
+
+    if (mcqQuestions.length < 24 || tfQuestions.length < 4) {
+        alert('Ngân hàng câu hỏi không đủ để tạo đề thi!');
+        return BANK.slice();
+    }
+
+    const selectedMCQ = shuffleArray(mcqQuestions).slice(0, 24);
+    const selectedTF = shuffleArray(tfQuestions).slice(0, 4);
+
+    // Trộn thứ tự 28 câu trong đề thi
+    return shuffleArray([...selectedMCQ, ...selectedTF]);
+}
 const escapeHTML = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Preserve inline code-like fragments visually while escaping unsafe HTML.
 function rich(s){return escapeHTML(s).replace(/(&lt;\/?[\w!:-]+[^&]*?&gt;)/g,'<code>$1</code>');}
@@ -22,8 +50,22 @@ async function loadCloudHistory(){if(!state.user||!state.db)return;try{const sna
 async function persistResult(result){state.history.unshift(result);state.history=state.history.slice(0,40);saveLocal();renderHistory();if(state.user&&state.db){try{await state.db.ref('users/'+state.user.uid+'/attempts/'+result.id).set(result);setSync('Đã lưu lên đám mây',true)}catch(e){console.error(e);setSync('Đã lưu trên máy · lỗi đồng bộ')}}else setSync('Đã lưu trên thiết bị')}
 function renderHistory(){const el=$('recentHistory');if(!state.history.length){el.innerHTML='<div class="empty-state">Bạn chưa có kết quả nào. Hoàn thành một lượt học để xem tiến độ tại đây.</div>';return}
  el.innerHTML=state.history.slice(0,4).map(h=>`<div class="history-row"><div><b>${h.mode==='exam'?'Thi thử':'Luyện tập'} · ${h.total||216} câu</b><small>${new Date(h.timestamp).toLocaleString('vi-VN')}</small></div><div class="history-score">${Number(h.score10||0).toFixed(2)}<small>/10</small></div></div>`).join('')}
-function start(mode){state.mode=mode;state.items=BANK.slice();state.index=0;state.answers={};state.submitted={};state.filter='all';state.remaining=90*60;state.attemptId='a'+Date.now();state.review=false;
- $('studyModeLabel').textContent=mode==='practice'?'CHẾ ĐỘ LUYỆN TẬP':'CHẾ ĐỘ THI THỬ';$('timerWrap').hidden=mode!=='exam';$('submitExam').hidden=mode!=='exam';$('studyBottomNote').textContent=mode==='practice'?'Chọn đáp án để xem kết quả ngay.':'Đáp án của bạn sẽ được lưu tự động trong phiên thi.';
+function start(mode){
+    state.mode = mode;
+
+    // Luyện tập: giữ nguyên toàn bộ ngân hàng câu hỏi
+    // Thi thử: lấy ngẫu nhiên 24 MCQ + 4 câu Đúng/Sai
+    state.items = mode === 'exam'
+        ? generateMockExam()
+        : BANK.slice();
+
+    state.index = 0;
+    state.answers = {};
+    state.submitted = {};
+    state.filter = 'all';
+    state.remaining = 90 * 60;
+    state.attemptId = 'a' + Date.now();
+    state.review = false; $('studyModeLabel').textContent=mode==='practice'?'CHẾ ĐỘ LUYỆN TẬP':'CHẾ ĐỘ THI THỬ';$('timerWrap').hidden=mode!=='exam';$('submitExam').hidden=mode!=='exam';$('studyBottomNote').textContent=mode==='practice'?'Chọn đáp án để xem kết quả ngay.':'Đáp án của bạn sẽ được lưu tự động trong phiên thi.';
  setView('study');renderQuestion();renderNavigator();if(mode==='exam')startTimer();else stopTimer()}
 function startTimer(){stopTimer();updateTimer();state.timer=setInterval(()=>{state.remaining--;updateTimer();if(state.remaining<=0){stopTimer();finish(true)}},1000)}
 function stopTimer(){if(state.timer){clearInterval(state.timer);state.timer=null}}
@@ -45,14 +87,154 @@ function renderFeedback(q){const fb=$('feedback');fb.hidden=false;if(q.type==='m
 function renderNavigator(){const grid=$('questionGrid');$('navCount').textContent=state.items.length+' câu';grid.innerHTML='';state.items.forEach((q,i)=>{if(state.filter!=='all'&&q.type!==state.filter)return;const b=document.createElement('button');b.className='q-number'+(i===state.index?' current':'')+(isDone(q)?' done':'');b.textContent=q.id;b.title='Câu '+q.id;b.addEventListener('click',()=>{state.index=i;renderQuestion()});grid.appendChild(b)})}
 function goNext(){if(state.index<state.items.length-1){state.index++;renderQuestion()}else if(state.mode==='practice'){finish(false)}else{$('questionGrid').scrollIntoView({behavior:'smooth',block:'nearest'});if(confirm('Bạn đã đến câu cuối. Bạn có muốn nộp bài ngay không?'))finish(false)}}
 function goPrev(){if(state.index>0){state.index--;renderQuestion()}}
-function calculate(){let mcqCorrect=0,mcqAnswered=0,tfPoints=0,tfMax=0,tfPerfect=0,tfAnswered=0;const detail=[];
- BANK.forEach(q=>{const a=state.answers[q.id];if(q.type==='mcq'){if(a)mcqAnswered++;const ok=a===q.answer;if(ok)mcqCorrect++;detail.push({id:q.id,type:q.type,correct:ok,answer:q.answer,user:a||'Chưa trả lời'})}else{const n=tfCorrectCount(q),points=scoreTF(n);tfPoints+=points;tfMax+=1;if(n===4)tfPerfect++;if(a&&Object.keys(a).length)tfAnswered++;detail.push({id:q.id,type:q.type,correct:n===4,correctCount:n,points,answers:q.statements.map(s=>({key:s.key,expected:s.answer,user:a?.[s.key]}))})}});
- const mcqRaw=mcqCorrect*.25;const raw=mcqRaw+tfPoints;const max=191*.25+25;const score10=raw/max*10;
- return {mcqCorrect,mcqAnswered,mcqRaw,tfPoints,tfPerfect,tfAnswered,raw,max,score10,detail}}
-async function finish(auto=false){if(state.mode==='practice'&&!auto){const unanswered=BANK.filter(q=>!isDone(q)).length;if(unanswered&& !confirm(`Còn ${unanswered} câu chưa trả lời. Kết thúc lượt luyện tập?`))return}
- stopTimer();const r=calculate();const result={id:state.attemptId||'a'+Date.now(),mode:state.mode,total:BANK.length,score10:r.score10,mcqCorrect:r.mcqCorrect,mcqAnswered:r.mcqAnswered,tfPoints:r.tfPoints,tfPerfect:r.tfPerfect,raw:r.raw,max:r.max,timestamp:Date.now(),duration:state.mode==='exam'?90*60-state.remaining:null,autoSubmitted:auto,detail:r.detail};
- state.lastResult=result;await persistResult(result);showResult(result)}
-function showResult(res){$('scoreValue').textContent=res.score10.toFixed(2);$('scoreRing').style.setProperty('--score',(res.score10*10)+'%');$('resultSubtitle').textContent=(res.mode==='exam'?'Bài thi thử':'Lượt luyện tập')+' · '+new Date(res.timestamp).toLocaleString('vi-VN');$('scoreTitle').textContent=res.score10>=8?'Rất tốt!':res.score10>=6.5?'Khá tốt!':res.score10>=5?'Đã có nền tảng!':'Tiếp tục cố gắng!';$('scoreDescription').textContent='Hãy xem lại các câu chưa chính xác để củng cố kiến thức.';$('scoreBreakdown').innerHTML=`<span>Trắc nghiệm đúng<b>${res.mcqCorrect}/191</b></span><span>Đúng/Sai<b>${Number(res.tfPoints).toFixed(2)}/25</b></span><span>Điểm thô<b>${Number(res.raw).toFixed(2)}/${Number(res.max).toFixed(2)}</b></span>`;$('reviewPanel').hidden=true;$('reviewAnswers').textContent='Xem lại bài làm';renderReview(res);setView('result')}
+function calculate() {
+    let mcqCorrect = 0;
+    let mcqAnswered = 0;
+    let tfPoints = 0;
+    let tfMax = 0;
+    let tfPerfect = 0;
+    let tfAnswered = 0;
+
+    const detail = [];
+
+    // Chỉ tính những câu thực sự xuất hiện trong lượt làm bài
+    state.items.forEach(q => {
+        const a = state.answers[q.id];
+
+        if (q.type === 'mcq') {
+            if (a) mcqAnswered++;
+
+            const ok = a === q.answer;
+            if (ok) mcqCorrect++;
+
+            detail.push({
+                id: q.id,
+                type: q.type,
+                correct: ok,
+                answer: q.answer,
+                user: a || 'Chưa trả lời'
+            });
+
+        } else {
+            const n = tfCorrectCount(q);
+            const points = scoreTF(n);
+
+            tfPoints += points;
+            tfMax += 1;
+
+            if (n === 4) tfPerfect++;
+            if (a && Object.keys(a).length) tfAnswered++;
+
+            detail.push({
+                id: q.id,
+                type: q.type,
+                correct: n === 4,
+                correctCount: n,
+                points,
+                answers: q.statements.map(s => ({
+                    key: s.key,
+                    expected: s.answer,
+                    user: a?.[s.key]
+                }))
+            });
+        }
+    });
+
+    const mcqTotal = state.items.filter(q => q.type === 'mcq').length;
+    const tfTotal = state.items.filter(q => q.type === 'tf').length;
+
+    const mcqRaw = mcqCorrect * 0.25;
+    const raw = mcqRaw + tfPoints;
+
+    // Thi thử: tối đa 10 điểm
+    // Luyện tập: giữ nguyên thang điểm cũ trên toàn bộ ngân hàng
+    const max = state.mode === 'exam'
+        ? 10
+        : 191 * 0.25 + 25;
+
+    const score10 = raw / max * 10;
+
+    return {
+        mcqCorrect,
+        mcqAnswered,
+        mcqTotal,
+        mcqRaw,
+        tfPoints,
+        tfMax,
+        tfTotal,
+        tfPerfect,
+        tfAnswered,
+        raw,
+        max,
+        score10,
+        detail
+    };
+}
+async function finish(auto = false) {
+    if (state.mode === 'practice' && !auto) {
+        const unanswered = state.items.filter(q => !isDone(q)).length;
+
+        if (unanswered && !confirm(
+            `Còn ${unanswered} câu chưa trả lời. Kết thúc lượt luyện tập?`
+        )) return;
+    }
+
+    stopTimer();
+
+    const r = calculate();
+
+    const result = {
+        id: state.attemptId || 'a' + Date.now(),
+        mode: state.mode,
+        total: state.items.length,
+        score10: r.score10,
+        mcqCorrect: r.mcqCorrect,
+        mcqAnswered: r.mcqAnswered,
+        mcqTotal: r.mcqTotal,
+        tfPoints: r.tfPoints,
+        tfMax: r.tfMax,
+        tfTotal: r.tfTotal,
+        tfPerfect: r.tfPerfect,
+        raw: r.raw,
+        max: r.max,
+        timestamp: Date.now(),
+        duration: state.mode === 'exam'
+            ? 90 * 60 - state.remaining
+            : null,
+        autoSubmitted: auto,
+        detail: r.detail
+    };
+
+    state.lastResult = result;
+
+    await persistResult(result);
+    showResult(result);
+}
+function showResult(res){$('scoreValue').textContent=res.score10.toFixed(2);$('scoreRing').style.setProperty('--score',(res.score10*10)+'%');$('resultSubtitle').textContent=(res.mode==='exam'?'Bài thi thử':'Lượt luyện tập')+' · '+new Date(res.timestamp).toLocaleString('vi-VN');$('scoreTitle').textContent=res.score10>=8?'Rất tốt!':res.score10>=6.5?'Khá tốt!':res.score10>=5?'Đã có nền tảng!':'Tiếp tục cố gắng!';$('scoreDescription').textContent='Hãy xem lại các câu chưa chính xác để củng cố kiến thức.';$('scoreBreakdown').innerHTML = `
+    <span>Trắc nghiệm đúng
+        <b>${res.mcqCorrect}/${res.mcqTotal ?? 191}</b>
+    </span>
+
+    <span>Điểm Đúng/Sai
+        <b>${Number(res.tfPoints).toFixed(2)}/${res.tfMax ?? 25}</b>
+    </span>
+
+    <span>Điểm thô
+        <b>${Number(res.raw).toFixed(2)}/${Number(res.max).toFixed(2)}</b>
+    </span>
+`;$('scoreBreakdown').innerHTML = `
+    <span>Trắc nghiệm đúng
+        <b>${res.mcqCorrect}/${res.mcqTotal ?? 191}</b>
+    </span>
+
+    <span>Điểm Đúng/Sai
+        <b>${Number(res.tfPoints).toFixed(2)}/${res.tfMax ?? 25}</b>
+    </span>
+
+    <span>Điểm thô
+        <b>${Number(res.raw).toFixed(2)}/${Number(res.max).toFixed(2)}</b>
+    </span>
+`;$('reviewPanel').hidden=true;$('reviewAnswers').textContent='Xem lại bài làm';renderReview(res);setView('result')}
 function renderReview(res){const el=$('reviewList');el.innerHTML=res.detail.map(d=>{const q=BANK[d.id-1];if(d.type==='mcq')return `<div class="review-item"><b>Câu ${d.id} · ${d.correct?'<span class="review-correct">Đúng</span>':'<span class="review-wrong">Sai</span>'}</b><p>${escapeHTML(q.prompt)}</p><p>Bạn chọn: ${escapeHTML(d.user)} · Đáp án: ${d.answer}</p></div>`;return `<div class="review-item"><b>Câu ${d.id} · ${d.correct?'<span class="review-correct">Đúng cả 4 ý</span>':'<span class="review-wrong">Đúng '+d.correctCount+'/4 ý · '+d.points+' điểm</span>'}</b><p>${escapeHTML(q.prompt)}</p><p>${d.answers.map(a=>a.key.toUpperCase()+': bạn chọn '+(a.user===true?'Đúng':a.user===false?'Sai':'Chưa chọn')+' · đáp án '+(a.expected?'Đúng':'Sai')).join(' | ')}</p></div>`}).join('')}
 function showAccount(){$('accountModal').hidden=false;$('authMessage').textContent='';if(state.user){$('authForms').hidden=true;$('signedInPanel').hidden=false;$('signedEmail').textContent=state.user.email||'Tài khoản'}else{$('authForms').hidden=false;$('signedInPanel').hidden=true}}
 async function authAction(type){const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!state.auth){$('authMessage').textContent='Firebase chưa được cấu hình. Hãy xem README để kết nối Firebase.';return}if(!email||!password){$('authMessage').textContent='Vui lòng nhập email và mật khẩu.';return}try{$('authMessage').textContent='Đang xử lý...';if(type==='login')await state.auth.signInWithEmailAndPassword(email,password);else await state.auth.createUserWithEmailAndPassword(email,password);$('authMessage').textContent='Thành công!'}catch(e){$('authMessage').textContent=({ 'auth/invalid-email':'Email không hợp lệ.','auth/user-not-found':'Không tìm thấy tài khoản.','auth/wrong-password':'Mật khẩu chưa đúng.','auth/email-already-in-use':'Email này đã được đăng ký.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.','auth/invalid-credential':'Email hoặc mật khẩu không chính xác.'})[e.code]||e.message}}
