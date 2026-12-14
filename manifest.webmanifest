@@ -1,0 +1,9 @@
+{
+  "name": "Ôn tập Tin học 12",
+  "short_name": "Tin học 12",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#101827",
+  "icons": []
+}

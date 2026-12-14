@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>Ôn tập Tin học 12</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" id="homeBrand"><span class="brand-mark">12</span><span>ÔN TẬP TIN HỌC <b>12</b></span></a>
+    <div class="top-actions">
+      <span id="syncStatus" class="sync-status"><i></i> Chưa đăng nhập</span>
+      <button class="btn btn-ghost btn-small" id="accountBtn">Tài khoản</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="homeView" class="view active">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">HỌC KÌ I · NĂM HỌC 2026–2027</div>
+          <h1>Ôn tập Tin học <span>12.</span></h1>
+          <p>Hệ thống luyện tập và thi thử dựa trên bộ 216 câu hỏi tổng hợp.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="startPractice">Bắt đầu luyện tập <span>→</span></button>
+            <button class="btn btn-outline" id="startExam">Vào thi thử</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="hero-chip chip-html">&lt;/&gt;</div><div class="hero-chip chip-braces">{ }</div>
+          <div class="hero-core"><span>216</span><small>QUESTIONS</small></div>
+          <div class="hero-chip chip-code">01</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card"><span class="stat-icon purple">⌘</span><div><strong>191</strong><small>Trắc nghiệm 4 lựa chọn</small></div></article>
+        <article class="stat-card"><span class="stat-icon blue">✓</span><div><strong>25</strong><small>Câu hỏi đúng / sai</small></div></article>
+        <article class="stat-card"><span class="stat-icon green">▤</span><div><strong>216</strong><small>Tổng số câu hỏi</small></div></article>
+      </div>
+
+      <div class="home-columns">
+        <section class="panel">
+          <div class="section-heading"><div><div class="eyebrow">CHỌN CÁCH HỌC</div><h2>Không gian ôn tập</h2></div></div>
+          <button class="mode-card" id="practiceCard">
+            <span class="mode-icon purple">✎</span><span class="mode-copy"><b>Chế độ luyện tập</b><small>Làm toàn bộ 216 câu, xem đáp án và kết quả ngay sau mỗi câu.</small></span><span class="mode-arrow">→</span>
+          </button>
+          <button class="mode-card" id="examCard">
+            <span class="mode-icon blue">◷</span><span class="mode-copy"><b>Chế độ thi thử</b><small>Làm bài như một kỳ thi, có đồng hồ, nộp bài và bảng điểm.</small></span><span class="mode-arrow">→</span>
+          </button>
+        </section>
+        <section class="panel history-panel">
+          <div class="section-heading"><div><div class="eyebrow">THEO DÕI TIẾN ĐỘ</div><h2>Lịch sử gần đây</h2></div><button class="text-btn" id="allHistoryBtn">Xem tất cả</button></div>
+          <div id="recentHistory" class="history-list"><div class="empty-state">Bạn chưa có kết quả nào. Hoàn thành một lượt học để xem tiến độ tại đây.</div></div>
+        </section>
+      </div>
+      <div class="notice"><span>✦</span><div><b>Lưu ý về chấm điểm đúng/sai</b><p>Đúng 1 ý: 0,1 điểm · Đúng 2 ý: 0,25 điểm · Đúng 3 ý: 0,5 điểm · Đúng cả 4 ý: 1 điểm. Đúng 0 ý: 0 điểm.</p></div></div>
+    </section>
+
+    <section id="studyView" class="view">
+      <div class="study-top">
+        <button class="back-btn" id="backHome">← Trang chủ</button>
+        <div class="study-mode-label" id="studyModeLabel">CHẾ ĐỘ LUYỆN TẬP</div>
+        <div class="timer-wrap" id="timerWrap" hidden><span>◷</span><b id="timer">90:00</b></div>
+      </div>
+      <div class="study-layout">
+        <section class="question-column">
+          <div class="progress-panel">
+            <div class="progress-meta"><span id="progressText">Câu 1 / 216</span><span id="answeredText">Đã trả lời 0</span></div>
+            <div class="progress-track"><div id="progressBar"></div></div>
+          </div>
+          <article class="question-card">
+            <div class="question-meta"><span id="questionType" class="tag">TRẮC NGHIỆM</span><span id="questionNumber">CÂU 001</span></div>
+            <div id="questionPrompt" class="question-prompt"></div>
+            <div id="answerArea" class="answer-area"></div>
+            <div id="feedback" class="feedback" hidden></div>
+            <div class="question-footer">
+              <button class="btn btn-ghost" id="prevQuestion">← Câu trước</button>
+              <button class="btn btn-primary" id="nextQuestion">Câu tiếp theo →</button>
+            </div>
+          </article>
+          <div class="study-bottom-note" id="studyBottomNote">Đáp án sẽ được giải thích sau khi bạn chọn.</div>
+        </section>
+        <aside class="navigator panel">
+          <div class="navigator-head"><div><b>Danh sách câu hỏi</b><small id="navCount">216 câu</small></div><button class="icon-btn" id="toggleNavigator" title="Thu gọn">⌄</button></div>
+          <div class="nav-legend"><span><i class="legend-current"></i> Đang xem</span><span><i class="legend-done"></i> Đã làm</span></div>
+          <div class="nav-filters"><button class="filter-btn active" data-filter="all">Tất cả</button><button class="filter-btn" data-filter="mcq">4 lựa chọn</button><button class="filter-btn" data-filter="tf">Đúng/Sai</button></div>
+          <div id="questionGrid" class="question-grid"></div>
+          <div class="nav-footer"><button class="btn btn-outline btn-block" id="submitExam" hidden>Nộp bài thi</button></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="resultView" class="view">
+      <div class="result-wrap">
+        <button class="back-btn" id="resultHome">← Trang chủ</button>
+        <div class="result-heading"><div class="eyebrow">ĐÃ HOÀN THÀNH</div><h1>Kết quả của bạn</h1><p id="resultSubtitle">Bài làm đã được lưu.</p></div>
+        <div class="score-card">
+          <div class="score-ring" id="scoreRing"><div><strong id="scoreValue">0</strong><small>/ 10 điểm</small></div></div>
+          <div class="score-details"><div class="eyebrow">ĐIỂM TỔNG KẾT</div><h2 id="scoreTitle">Tiếp tục cố gắng!</h2><p id="scoreDescription">Xem lại các câu sai để củng cố kiến thức.</p><div class="score-breakdown" id="scoreBreakdown"></div></div>
+        </div>
+        <div class="result-actions"><button class="btn btn-primary" id="reviewAnswers">Xem lại bài làm</button><button class="btn btn-outline" id="retryExam">Làm lại</button><button class="btn btn-ghost" id="resultHome2">Trang chủ</button></div>
+        <section class="panel review-panel" id="reviewPanel" hidden><div class="section-heading"><div><div class="eyebrow">PHÂN TÍCH BÀI LÀM</div><h2>Chi tiết từng câu</h2></div></div><div id="reviewList"></div></section>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="accountModal" hidden>
+    <div class="modal">
+      <button class="modal-close" id="closeAccount">×</button>
+      <div class="eyebrow">ĐỒNG BỘ KẾT QUẢ</div><h2>Tài khoản học tập</h2>
+      <p class="modal-desc">Đăng nhập cùng một email trên máy tính và điện thoại để đồng bộ lịch sử làm bài.</p>
+      <div id="authForms">
+        <label>Email<input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <label>Mật khẩu<input id="authPassword" type="password" autocomplete="current-password" placeholder="Ít nhất 6 ký tự"></label>
+        <div class="auth-actions"><button class="btn btn-primary" id="loginBtn">Đăng nhập</button><button class="btn btn-outline" id="registerBtn">Tạo tài khoản</button></div>
+      </div>
+      <div id="signedInPanel" hidden><div class="signed-user"><span class="user-avatar">●</span><div><b id="signedEmail"></b><small>Đã bật đồng bộ kết quả</small></div></div><button class="btn btn-outline btn-block" id="logoutBtn">Đăng xuất</button></div>
+      <p class="auth-message" id="authMessage"></p>
+      <p class="local-note">Bạn vẫn có thể sử dụng website không cần đăng nhập. Khi đó, dữ liệu chỉ được lưu trên trình duyệt hiện tại.</p>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
